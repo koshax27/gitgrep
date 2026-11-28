@@ -33,7 +33,7 @@ export async function GET(request: Request) {
     if (!res.ok) {
       const errorText = await res.text();
       console.error('GitHub API error:', res.status, errorText);
-      return NextResponse.json({ items: [], total_count: 0 }, { status: res.status });
+      return NextResponse.json({ error: 'Search service temporarily unavailable', items: [], total_count: 0 }, { status: 502 });
     }
 
     const data = await res.json();

@@ -53,9 +53,9 @@ export const metadata = {
     creator: "@gitgrep",
     site: "@gitgrep",
   },
-  verification: {
-    google: "your-google-verification-code",
-  },
+  ...(process.env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
+    : {}),
 };
 
 // ✅ viewport منفصل

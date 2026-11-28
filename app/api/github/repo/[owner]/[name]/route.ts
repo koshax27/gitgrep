@@ -20,7 +20,11 @@ export async function GET(
     });
     
     if (!response.ok) {
-      return NextResponse.json({ error: 'Repository not found' }, { status: 404 });
+      if (response.status === 404) {
+        return NextResponse.json({ error: 'Repository not found' }, { status: 404 });
+      }
+      console.error('GitHub API error:', response.status);
+      return NextResponse.json({ error: 'GitHub service temporarily unavailable' }, { status: 502 });
     }
     
     const data = await response.json();

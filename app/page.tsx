@@ -54,6 +54,7 @@ export default function Home() {
   const [showFeedbackModal, setShowFeedbackModal] = useState(false);
   const [feedbackHistory, setFeedbackHistory] = useLocalStorage<any[]>('gitgrep-feedback', []);
   const [results, setResults] = useState<SearchResult[]>([]);
+  const [searchError, setSearchError] = useState("");
   const [loading, setLoading] = useState(false);
   const [titleIndex, setTitleIndex] = useState(0);
   const [showAuth, setShowAuth] = useState<null | 'signin' | 'signup'>(null);
@@ -375,13 +376,15 @@ setResults(data.items || []);
 
   setLoading(true);
   setResults([]);
+  setSearchError("");
   setView('search');
   
   try {
     const res = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}&per_page=70`);
     
     if (!res.ok) {
-      console.error("API Error");
+      console.error("API Error:", res.status);
+      setSearchError("Search is temporarily unavailable. Please try again in a moment.");
       setResults([]);
       return;
     }
@@ -403,6 +406,7 @@ setResults(data.items || []);
     
   } catch (err) {
     console.error("Fetch failed:", err);
+    setSearchError("Search is temporarily unavailable. Please try again in a moment.");
     setResults([]);
   } finally {
     setLoading(false);
@@ -880,7 +884,7 @@ const filteredResults = useMemo(() => {
                 <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask AI about the code... e.g., 'where is the authentication logic?'" className="w-full rounded-2xl pl-12 pr-4 py-4 text-base outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all bg-white border border-slate-300 text-slate-900 placeholder:text-slate-500 dark:bg-black/40 dark:border-white/15 dark:text-white dark:placeholder:text-slate-500" onKeyDown={(e) => e.key === "Enter" && askAI()} />
               </div>
 
-              <button onClick={askAI} disabled={!query || aiLoading} className={`mt-4 px-8 py-4 rounded-2xl text-sm font-bold uppercase tracking-wide transition-all flex items-center gap-3 mx-auto shadow-lg ${query && !aiLoading ? "bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white shadow-blue-600/30" : "bg-slate-300 text-slate-500 dark:bg-gray-700 dark:text-gray-400 cursor-not-allowed"}`}>
+              <button onClick={askAI} disabled={!question.trim() || aiLoading} className={`mt-4 px-8 py-4 rounded-2xl text-sm font-bold uppercase tracking-wide transition-all flex items-center gap-3 mx-auto shadow-lg ${question.trim() && !aiLoading ? "bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white shadow-blue-600/30" : "bg-slate-300 text-slate-500 dark:bg-gray-700 dark:text-gray-400 cursor-not-allowed"}`}>
                 {aiLoading ? <><RefreshCw size={18} className="animate-spin" /> Analyzing Code...</> : <><Zap size={18} className="fill-current" /> Ask AI Assistant</>}
               </button>
 
@@ -924,8 +928,17 @@ const filteredResults = useMemo(() => {
 
               {results.length === 0 && !loading && query && (
                 <div className="py-32 text-center border-2 border-dashed border-slate-300 dark:border-white/5 rounded-[3.5rem]">
-                  <div className="text-6xl mb-4">🔍</div>
-                  <div className="text-slate-600 dark:text-slate-500">No results found. Try a different search term.</div>
+                  {searchError ? (
+                    <>
+                      <div className="text-6xl mb-4">⚠️</div>
+                      <div className="text-slate-600 dark:text-slate-500">{searchError}</div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-6xl mb-4">🔍</div>
+                      <div className="text-slate-600 dark:text-slate-500">No results found. Try a different search term.</div>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -961,7 +974,7 @@ const filteredResults = useMemo(() => {
 
         <div className="mt-20 pt-8 border-t border-white/10 text-center">
           <TypingText />
-          <p className="text-[10px] text-slate-500 mt-2">© 2024 GitGrep - AI-Powered Code Search & Security Analysis</p>
+          <p className="text-[10px] text-slate-500 mt-2">© {new Date().getFullYear()} GitGrep - AI-Powered Code Search & Security Analysis</p>
           <div className="flex justify-center gap-6 text-sm mt-4">
             <a href="/privacy" className="text-slate-500 hover:text-blue-400 transition-colors text-xs">Privacy Policy</a>
             <a href="/terms" className="text-slate-500 hover:text-blue-400 transition-colors text-xs">Terms of Service</a>

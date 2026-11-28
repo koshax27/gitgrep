@@ -278,18 +278,18 @@ setResults(data.items || []);
       });
       
       const result = await response.json();
-      
-      if (result.success) {
-        console.log("✅ Feedback sent to backend");
-      } else {
-        console.log("❌ Failed to send to backend");
-      }
+      if (!result.success) throw new Error(result.message || "failed");
     } catch (error) {
       console.error("Error sending feedback:", error);
+      setToast({
+        show: true,
+        message: "Sorry, feedback could not be sent right now. Please try again later.",
+        type: 'error'
+      });
+      return;
     }
-    
+
     const userName = data.email?.split('@')[0] || session?.user?.name?.split(' ')[0] || 'developer';
-    
     setToast({
       show: true,
       message: `✨ Feedback received! Thank you, ${userName}!`,

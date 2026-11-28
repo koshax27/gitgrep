@@ -1,6 +1,6 @@
 import GoogleProvider from "next-auth/providers/google";
 import GitHubProvider from "next-auth/providers/github";
-import { AuthOptions, User, Account } from "next-auth";
+import { AuthOptions } from "next-auth";
 
 export const authOptions: AuthOptions = {
   providers: [
@@ -14,29 +14,8 @@ export const authOptions: AuthOptions = {
     }),
   ],
   secret: process.env.NEXTAUTH_SECRET,
-  debug: true, // 👈 أضف هذا السطر
+  debug: false,
   
   callbacks: {
-    async signIn({ user, account }: { user: User; account: Account | null }) {
-      try {
-        const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000";
-        
-        await fetch(`${baseUrl}/api/track-login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            userId: user.id,
-            name: user.name,
-            email: user.email,
-            provider: account?.provider,
-          }),
-        });
-        
-        console.log("📊 Login tracked:", user.email);
-      } catch (error) {
-        console.error("❌ Failed to track login:", error);
-      }
-      return true;
-    },
   },
 };

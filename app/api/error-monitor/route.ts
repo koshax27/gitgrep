@@ -5,7 +5,11 @@ let errorLogs: any[] = [];
 
 export async function POST(req: Request) {
   try {
-    const errorData = await req.json();
+    const raw = await req.json();
+    const errorData = {
+      type: String(raw?.type ?? '').slice(0, 100),
+      message: String(raw?.message ?? '').slice(0, 500),
+    };
     
     const errorEntry = {
       id: Date.now(),
@@ -39,6 +43,3 @@ export async function POST(req: Request) {
   }
 }
 
-export async function GET() {
-  return NextResponse.json({ errors: errorLogs });
-}

@@ -312,7 +312,7 @@ const allIssues = [
 
       answer = analysisSections.join('\n\n');
       
-      if (repoName) {
+      if (repoName && /^[\w.-]+\/[\w.-]+$/.test(repoName) && !repoName.includes('..')) {
         try {
           const [owner, name] = repoName.split('/');
           const res = await fetch(`https://api.github.com/repos/${owner}/${name}`, {
@@ -352,7 +352,7 @@ const allIssues = [
       const repoMatch = question.match(/([a-zA-Z0-9-]+\/[a-zA-Z0-9-]+)/);
       let repoName = repo || (repoMatch ? repoMatch[1] : null);
       
-      if (repoName && repoName.includes('/')) {
+      if (repoName && repoName.includes('/') && /^[\w.-]+\/[\w.-]+$/.test(repoName) && !repoName.includes('..')) {
         try {
           const [owner, name] = repoName.split('/');
           const res = await fetch(`https://api.github.com/repos/${owner}/${name}`, {

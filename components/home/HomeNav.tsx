@@ -133,7 +133,7 @@ export function HomeNav({
       {/* Right side buttons */}
       <div className="flex items-center gap-4">
         {/* User counter - يظهر للضيوف فقط */}
-        {!session && (
+        {false && !session && (
           <div className="flex items-center gap-1 bg-purple-500/10 border border-purple-500/20 rounded-full px-2 sm:px-3 py-1.5">
             <span className="text-[8px] sm:text-[10px] font-bold text-purple-400">🔥</span>
             <span className="text-[8px] sm:text-[10px] font-bold text-white">{userCount}/100</span>

@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   }
   
   try {
-    const res = await fetch(`https://api.github.com/search/code?q=${q}&per_page=30`, {
+    const res = await fetch(`https://api.github.com/search/code?q=${encodeURIComponent(q.slice(0, 256))}&per_page=30`, {
       headers: {
         "Authorization": `Bearer ${process.env.GITHUB_TOKEN}`,
         "Accept": "application/vnd.github.v3+json",

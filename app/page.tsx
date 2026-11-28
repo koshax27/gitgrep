@@ -424,10 +424,7 @@ setResults(data.items || []);
     
     if (searchQuery && searchQuery.trim()) {
       setQuery(searchQuery);
-      const timer = setTimeout(() => {
-        performSearch(searchQuery);
-      }, 200);
-      return () => clearTimeout(timer);
+      performSearch(searchQuery);
     }
   }, [performSearch]);
 

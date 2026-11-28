@@ -34,6 +34,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid GitHub URL or format. Use owner/repo or full GitHub URL" }, { status: 400 });
     }
 
+    const okp = /^[\w.-]+$/;
+    if (!okp.test(owner) || !okp.test(repo) || owner.includes('..') || repo.includes('..')) {
+      return NextResponse.json({ error: "Invalid repository format" }, { status: 400 });
+    }
+
     // جلب الـ README
     let readme = "";
     try {

@@ -11,7 +11,7 @@ export async function GET(req: Request) {
   }
   
   try {
-    const response = await fetch(`${SHEET_URL}?email=${session.user.email}`);
+    const response = await fetch(`${SHEET_URL}?email=${encodeURIComponent(session.user.email)}`);
     const data = await response.json();
     
     return NextResponse.json({

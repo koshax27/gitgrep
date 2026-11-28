@@ -89,7 +89,8 @@ export async function POST(req: Request) {
     }
     
     const [owner, repoName] = repoPath.split("/");
-    if (!owner || !repoName) {
+    const ok = /^[\w.-]+$/;
+    if (!owner || !repoName || !ok.test(owner) || !ok.test(repoName) || owner.includes('..') || repoName.includes('..')) {
       return NextResponse.json({ error: "Invalid repository format. Use owner/repo (e.g., vercel/next.js)" }, { status: 400 });
     }
     

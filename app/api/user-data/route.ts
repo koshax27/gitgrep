@@ -2,23 +2,31 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
-const SHEET_URL = process.env.GOOGLE_SHEET_URL || "https://script.google.com/macros/s/AKfycbxJRBarBQhWLiMKFjIJ9ecbVrSh0AB8nKfga1HWbILVk9DN4rcPOo4-j3MsK8_gWaA-UQ/exec";
+async function sheet(payload: Record<string, unknown>) {
+  const url = process.env.GOOGLE_SHEET_URL;
+  const key = process.env.SHEET_SECRET;
+  if (!url || !key) throw new Error("storage not configured");
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain" },
+    body: JSON.stringify({ ...payload, key }),
+    redirect: "follow",
+  });
+  return res.json();
+}
 
-export async function GET(req: Request) {
+export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  
   try {
-    const response = await fetch(`${SHEET_URL}?email=${encodeURIComponent(session.user.email)}`);
-    const data = await response.json();
-    
+    const data = await sheet({ action: "get", email: session.user.email });
     return NextResponse.json({
       favorites: JSON.parse(data.favorites || "[]"),
-      projects: JSON.parse(data.projects || "[]")
+      projects: JSON.parse(data.projects || "[]"),
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ favorites: [], projects: [] });
   }
 }
@@ -28,22 +36,18 @@ export async function POST(req: Request) {
   if (!session?.user?.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  
   try {
     const body = await req.json();
-    
-    await fetch(SHEET_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: session.user.email,
-        favorites: JSON.stringify(body.favorites || []),
-        projects: JSON.stringify(body.projects || [])
-      })
+    const favorites = Array.isArray(body.favorites) ? body.favorites.slice(0, 200) : [];
+    const projects = Array.isArray(body.projects) ? body.projects.slice(0, 100) : [];
+    await sheet({
+      action: "save",
+      email: session.user.email,
+      favorites: JSON.stringify(favorites),
+      projects: JSON.stringify(projects),
     });
-    
     return NextResponse.json({ success: true });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ success: false }, { status: 500 });
   }
 }

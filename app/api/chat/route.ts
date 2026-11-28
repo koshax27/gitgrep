@@ -1,4 +1,8 @@
 import { NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { rateLimit } from '@/lib/rateLimit';
+import { askGemini } from '@/lib/gemini';
 
 interface GitHubContent {
   name: string;
@@ -91,6 +95,26 @@ export async function POST(request: Request) {
 
     if (!question) {
       return NextResponse.json({ error: 'Question is required' }, { status: 400 });
+    }
+
+    if (typeof question !== 'string' || question.length > 1000) {
+      return NextResponse.json({ error: 'Question is too long' }, { status: 400 });
+    }
+
+    const ip = (request.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim();
+    if (!rateLimit(`chat:${ip}`, 20, 60 * 1000).success) {
+      return NextResponse.json({ error: 'Too many requests. Please slow down.' }, { status: 429 });
+    }
+
+    // Real AI (Gemini) for signed-in users only, rate limited. Falls back to the rule-based answer.
+    const session = await getServerSession(authOptions);
+    if (session?.user?.email && rateLimit(`ai:${session.user.email}`, 10, 60 * 60 * 1000).success) {
+      const ai = await askGemini(
+        question,
+        typeof repo === 'string' ? repo.slice(0, 200) : '',
+        typeof context === 'string' ? context.slice(0, 6000) : ''
+      );
+      if (ai) return NextResponse.json({ answer: ai, source: 'ai' });
     }
 
     const isArabic = /[\u0600-\u06FF]/.test(question);

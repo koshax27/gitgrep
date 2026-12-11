@@ -1,6 +1,28 @@
 import { NextResponse } from 'next/server';
 import { rateLimit, clientIp } from '@/lib/rateLimit';
 
+// GitHub's code search allows only a handful of calls per minute on one token,
+// so identical queries are served from memory for a few minutes instead of
+// spending the budget again.
+const CACHE_MS = 10 * 60 * 1000;
+const CACHE_MAX = 200;
+const cache = new Map<string, { at: number; body: unknown }>();
+
+function cacheGet(key: string) {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.body;
+  if (hit) cache.delete(key);
+  return null;
+}
+
+function cacheSet(key: string, body: unknown) {
+  if (cache.size >= CACHE_MAX) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, { at: Date.now(), body });
+}
+
 export async function GET(request: Request) {
   if (!rateLimit(`search:${clientIp(request)}`, 30, 60 * 1000).success) {
     return NextResponse.json({ error: 'Too many searches. Please slow down.', items: [], total_count: 0 }, { status: 429 });
@@ -15,6 +37,10 @@ export async function GET(request: Request) {
     if (!query) {
       return NextResponse.json({ error: 'Query is required' }, { status: 400 });
     }
+
+    const cacheKey = `${query}|${per_page}`;
+    const cached = cacheGet(cacheKey);
+    if (cached) return NextResponse.json(cached);
 
     const token = process.env.GITHUB_TOKEN;
     if (!token) {
@@ -37,6 +63,20 @@ export async function GET(request: Request) {
     if (!res.ok) {
       const errorText = await res.text();
       console.error('GitHub API error:', res.status, errorText);
+
+      // GitHub's own search limit: say so plainly instead of blaming the service.
+      if (res.status === 429 || res.status === 403) {
+        const retryAfter = Number(res.headers.get('retry-after')) || 60;
+        return NextResponse.json(
+          {
+            error: `Search is busy right now. Please try again in about ${Math.max(1, Math.ceil(retryAfter / 60))} minute(s).`,
+            items: [],
+            total_count: 0,
+          },
+          { status: 429, headers: { 'Retry-After': String(retryAfter) } }
+        );
+      }
+
       return NextResponse.json({ error: 'Search service temporarily unavailable', items: [], total_count: 0 }, { status: 502 });
     }
 
@@ -65,10 +105,12 @@ export async function GET(request: Request) {
       };
     });
 
-    return NextResponse.json({
+    const body = {
       total_count: data.total_count || 0,
       items: itemsWithCode,
-    });
+    };
+    cacheSet(cacheKey, body);
+    return NextResponse.json(body);
 
   } catch (error) {
     console.error('Search error:', error);

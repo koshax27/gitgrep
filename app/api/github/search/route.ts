@@ -24,6 +24,13 @@ export async function GET(req: Request) {
     
     if (!res.ok) {
       console.error("GitHub search error:", res.status);
+      if (res.status === 429 || res.status === 403) {
+        const retryAfter = Number(res.headers.get("retry-after")) || 60;
+        return NextResponse.json(
+          { error: "Search is busy right now. Please try again shortly." },
+          { status: 429, headers: { "Retry-After": String(retryAfter) } }
+        );
+      }
       return NextResponse.json({ error: "Search service temporarily unavailable" }, { status: 502 });
     }
 

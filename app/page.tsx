@@ -384,7 +384,14 @@ setResults(data.items || []);
     
     if (!res.ok) {
       console.error("API Error:", res.status);
-      setSearchError("Search is temporarily unavailable. Please try again in a moment.");
+      let message = "Search is temporarily unavailable. Please try again in a moment.";
+      try {
+        const problem = await res.json();
+        if (problem?.error) message = problem.error;
+      } catch {
+        /* keep the default message */
+      }
+      setSearchError(message);
       setResults([]);
       return;
     }

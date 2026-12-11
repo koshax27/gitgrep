@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
+import { rateLimit, clientIp } from "@/lib/rateLimit";
 
 export async function GET(req: Request) {
+  if (!rateLimit(`ghsearch:${clientIp(req)}`, 20, 60 * 1000).success) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
+
   const { searchParams } = new URL(req.url);
   const q = searchParams.get('q');
   
@@ -17,6 +22,11 @@ export async function GET(req: Request) {
       },
     });
     
+    if (!res.ok) {
+      console.error("GitHub search error:", res.status);
+      return NextResponse.json({ error: "Search service temporarily unavailable" }, { status: 502 });
+    }
+
     const data = await res.json();
     return NextResponse.json(data);
   } catch (error) {

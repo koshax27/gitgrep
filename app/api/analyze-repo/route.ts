@@ -1,6 +1,7 @@
 // app/api/analyze-repo/route.ts
 import { NextResponse } from "next/server";
 import { githubHeaders } from "@/lib/github";
+import { rateLimit, clientIp } from "@/lib/rateLimit";
 
 // خريطة اللغات من الامتدادات
 const languageMap: Record<string, string> = {
@@ -72,6 +73,10 @@ function analyzeCodeAST(code: string): Array<{ type: 'critical' | 'warning' | 'o
 }
 
 export async function POST(req: Request) {
+  if (!rateLimit(`analyze:${clientIp(req)}`, 10, 60 * 1000).success) {
+    return NextResponse.json({ error: "Too many requests. Please slow down." }, { status: 429 });
+  }
+
   try {
     const { url, repo } = await req.json();
     

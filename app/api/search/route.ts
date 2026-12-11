@@ -1,10 +1,16 @@
 import { NextResponse } from 'next/server';
+import { rateLimit, clientIp } from '@/lib/rateLimit';
 
 export async function GET(request: Request) {
+  if (!rateLimit(`search:${clientIp(request)}`, 30, 60 * 1000).success) {
+    return NextResponse.json({ error: 'Too many searches. Please slow down.', items: [], total_count: 0 }, { status: 429 });
+  }
+
   try {
     const { searchParams } = new URL(request.url);
-    let query = searchParams.get('q');
-    const per_page = Math.min(parseInt(searchParams.get('per_page') || '30'), 30);
+    const query = searchParams.get('q');
+    const requested = parseInt(searchParams.get('per_page') || '30', 10);
+    const per_page = Number.isFinite(requested) ? Math.min(Math.max(requested, 1), 30) : 30;
 
     if (!query) {
       return NextResponse.json({ error: 'Query is required' }, { status: 400 });
@@ -18,8 +24,6 @@ export async function GET(request: Request) {
 
     // ✅ البحث في الكود (code) مش repositories
     const searchUrl = `https://api.github.com/search/code?q=${encodeURIComponent(query)}+in:file&per_page=${per_page}`;
-    
-    console.log('🔍 GitHub Search URL:', searchUrl);
 
     const res = await fetch(searchUrl, {
       headers: {

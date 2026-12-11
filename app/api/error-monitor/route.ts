@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
+import { rateLimit, clientIp } from "@/lib/rateLimit";
 
 // تخزين الأخطاء في الذاكرة (مؤقت، هنطوره بعد كده)
 let errorLogs: any[] = [];
 
 export async function POST(req: Request) {
+  // Public endpoint: keep it from being used to flood the log.
+  if (!rateLimit(`errormon:${clientIp(req)}`, 10, 60 * 1000).success) {
+    return NextResponse.json({ success: false }, { status: 429 });
+  }
+
   try {
     const raw = await req.json();
     const errorData = {

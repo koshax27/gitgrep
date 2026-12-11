@@ -15,7 +15,15 @@ export const authOptions: AuthOptions = {
   ],
   secret: process.env.NEXTAUTH_SECRET,
   debug: false,
-  
+
+  // JWT sessions cannot be revoked server-side, so keep their lifetime short.
+  // A cookie copied off a device stops working within a week, not a month.
+  session: {
+    strategy: "jwt",
+    maxAge: 7 * 24 * 60 * 60,
+    updateAge: 24 * 60 * 60,
+  },
+
   callbacks: {
   },
 };

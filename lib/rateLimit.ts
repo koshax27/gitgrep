@@ -19,3 +19,10 @@ export function rateLimit(identifier: string, limit: number = 10, windowMs: numb
   record.count++;
   return { success: true, limit, remaining: limit - record.count };
 }
+
+/** Best-effort client IP. On Vercel the edge sets x-forwarded-for. */
+export function clientIp(req: Request): string {
+  const xff = req.headers.get("x-forwarded-for") || "";
+  const first = xff.split(",")[0].trim();
+  return first || (req.headers.get("x-real-ip") || "").trim() || "unknown";
+}

@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { githubHeaders } from "@/lib/github";
+import { rateLimit, clientIp } from "@/lib/rateLimit";
 
 export async function POST(req: Request) {
+  if (!rateLimit(`buganalysis:${clientIp(req)}`, 10, 60 * 1000).success) {
+    return NextResponse.json({ error: "Too many requests. Please slow down." }, { status: 429 });
+  }
+
   try {
     let body: { url?: string; repo?: string };
     try {

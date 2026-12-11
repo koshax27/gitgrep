@@ -13,8 +13,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, message: "Feedback is empty" }, { status: 400 });
     }
     const rating = Math.min(5, Math.max(0, Number(f?.rating) || 0));
-    const category = String(f?.category ?? "").slice(0, 50);
-    const from = String(f?.email ?? "").slice(0, 200) || "anonymous";
+    const category = String(f?.category ?? "").replace(/[\r\n]/g, " ").slice(0, 50);
+    const rawFrom = String(f?.email ?? "").replace(/[\r\n]/g, "").trim().slice(0, 200);
+    // Only pass an address we recognise; anything else is dropped rather than
+    // forwarded into the mail script.
+    const from = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rawFrom) ? rawFrom : "anonymous";
     const url = process.env.GOOGLE_SHEET_URL;
     const key = process.env.SHEET_SECRET;
     if (!url || !key) {
